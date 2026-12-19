@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kartu, mobil_svg %}
+{% block content %}
+<section class="hero">
+  <div class="hero-teks">
+    <h1>Mobil yang layak<br>menemani cerita Anda.</h1>
+    <p>Setiap kendaraan di Aurum Motors dikurasi, diperiksa 150 titik, dan dilengkapi riwayat servis yang transparan.</p>
+    <form class="cari" action="{{ url_for('katalog') }}">
+      <input name="q" placeholder="Cari merek atau model, misalnya Porsche" aria-label="Cari mobil">
+      <button class="btn">Cari mobil</button>
+    </form>
+    <div class="angka">
+      <div><b>{{ stat.tersedia or 0 }}</b><span>unit siap kirim</span></div>
+      <div><b>{{ stat.merek or 0 }}</b><span>merek pilihan</span></div>
+      <div><b>150</b><span>titik inspeksi</span></div>
+    </div>
+  </div>
+  <div class="hero-visual" aria-hidden="true">
+    <div class="halo"></div>
+    {{ mobil_svg('#8a1c1c') }}
+  </div>
+</section>
+
+<section class="blok">
+  <div class="blok-kepala">
+    <h2>Pilihan kurator kami</h2>
+    <a class="link" href="{{ url_for('katalog') }}">Lihat seluruh koleksi</a>
+  </div>
+  <div class="grid">{% for m in unggulan %}{{ kartu(m) }}{% endfor %}</div>
+</section>
+
+<section class="blok layanan">
+  <h2>Dirancang agar membeli mobil terasa tenang</h2>
+  <div class="grid3">
+    <div class="panel"><h3>Test drive di jadwal Anda</h3><p>Pilih unit, tanggal, dan jam. Konsultan kami menyiapkan mobil sebelum Anda tiba.</p><a class="link" href="{{ url_for('test_drive') }}">Jadwalkan sekarang</a></div>
+    <div class="panel"><h3>Simulasi kredit yang jelas</h3><p>Atur uang muka, tenor, dan bunga untuk melihat cicilan bulanan sebelum bicara dengan bank.</p><a class="link" href="{{ url_for('kredit') }}">Hitung cicilan</a></div>
+    <div class="panel"><h3>Bandingkan sampai yakin</h3><p>Simpan hingga tiga mobil dan lihat spesifikasinya berdampingan dalam satu tabel.</p><a class="link" href="{{ url_for('bandingkan') }}">Buka perbandingan</a></div>
+  </div>
+</section>
+{% endblock %}

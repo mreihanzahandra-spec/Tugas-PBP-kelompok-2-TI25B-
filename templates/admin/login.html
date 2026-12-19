@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Masuk admin{% endblock %}
+{% block content %}
+<section class="blok sempit"><h1 class="judul">Masuk admin</h1>
+<form method="post" class="form kartu-form">
+  <label>Username<input name="user" required autocomplete="username"></label>
+  <label>Kata sandi<input name="pass" type="password" required autocomplete="current-password"></label>
+  <button class="btn">Masuk</button>
+</form></section>
+{% endblock %}

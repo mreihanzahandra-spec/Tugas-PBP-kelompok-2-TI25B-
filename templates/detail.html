@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kartu, mobil_svg %}
+{% block title %}{{ m.merek }} {{ m.model }}{% endblock %}
+{% block content %}
+<section class="blok detail">
+  <div class="stage">{{ mobil_svg(m.warna) }}<span class="badge s-{{ m.status|lower }}">{{ m.status }}</span></div>
+  <div class="info">
+    <p class="muted">{{ m.merek }} · {{ m.tahun }}</p>
+    <h1>{{ m.model }}</h1>
+    <p class="harga-besar">{{ m.harga|rupiah }}</p>
+    <p class="deskripsi">{{ m.deskripsi }}</p>
+    <dl class="spek-tabel">
+      <dt>Warna</dt><dd><i class="dot" style="background:{{ m.warna }}"></i>{{ m.warna_nama }}</dd>
+      <dt>Mesin</dt><dd>{{ m.mesin }}</dd>
+      <dt>Tenaga</dt><dd>{{ m.tenaga }}</dd>
+      <dt>Transmisi</dt><dd>{{ m.transmisi }}</dd>
+      <dt>Bahan bakar</dt><dd>{{ m.bahan_bakar }}</dd>
+      <dt>Kilometer</dt><dd>{{ '{:,}'.format(m.kilometer).replace(',', '.') }} km</dd>
+    </dl>
+    <div class="baris-btn">
+      {% if m.status == 'Tersedia' %}<a class="btn" href="{{ url_for('test_drive', mobil=m.id) }}">Jadwalkan test drive</a>{% endif %}
+      <a class="btn ghost" href="{{ url_for('kredit', harga=m.harga) }}">Simulasi kredit</a>
+      <button class="btn ghost {{ 'on' if m.id in fav_ids }}" data-fav="{{ m.id }}">♥ Favorit</button>
+      <button class="btn ghost {{ 'on' if m.id in cmp_ids }}" data-cmp="{{ m.id }}">⇄ Bandingkan</button>
+    </div>
+  </div>
+</section>
+<section class="blok"><h2>Pilihan lain di kisaran harga ini</h2><div class="grid">{% for s in serupa %}{{ kartu(s) }}{% endfor %}</div></section>
+{% endblock %}

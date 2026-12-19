@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import mobil_svg %}
+{% block title %}Bandingkan{% endblock %}
+{% block content %}
+<section class="blok"><h1 class="judul">Bandingkan mobil</h1>
+{% if mobil|length >= 2 %}
+<div class="scroll-x"><table class="tabel banding">
+  <tr><th></th>{% for m in mobil %}<td><div class="mini">{{ mobil_svg(m.warna) }}</div><b>{{ m.merek }} {{ m.model }}</b></td>{% endfor %}</tr>
+  {% for label, key in [('Harga','harga'),('Tahun','tahun'),('Mesin','mesin'),('Tenaga','tenaga'),('Transmisi','transmisi'),('Bahan bakar','bahan_bakar'),('Kilometer','kilometer'),('Warna','warna_nama'),('Status','status')] %}
+  <tr><th>{{ label }}</th>{% for m in mobil %}<td>{% if key == 'harga' %}{{ m.harga|rupiah }}{% elif key == 'kilometer' %}{{ '{:,}'.format(m.kilometer).replace(',', '.') }} km{% else %}{{ m[key] }}{% endif %}</td>{% endfor %}</tr>
+  {% endfor %}
+  <tr><th></th>{% for m in mobil %}<td><a class="link" href="{{ url_for('detail', mid=m.id) }}">Lihat detail</a> <button class="link btn-teks" data-cmp="{{ m.id }}" data-reload>Hapus</button></td>{% endfor %}</tr>
+</table></div>
+{% else %}<div class="kosong"><h3>Pilih minimal dua mobil</h3><p>Tekan ikon ⇄ pada kartu mobil untuk menambahkannya. Anda dapat membandingkan hingga tiga unit.</p><a class="btn" href="{{ url_for('katalog') }}">Pilih mobil</a></div>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Pesan masuk{% endblock %}
+{% block content %}
+<section class="blok sempit"><div class="blok-kepala"><h1 class="judul">Pesan masuk</h1><a class="link" href="{{ url_for('admin_dashboard') }}">Kembali ke dasbor</a></div>
+{% for r in rows %}<article class="panel"><h3>{{ r.nama }} <small class="muted">{{ r.email }}</small></h3><p>{{ r.isi }}</p><small class="muted">{{ r.dibuat }}</small></article>
+{% else %}<div class="kosong"><h3>Belum ada pesan</h3><p>Pesan dari halaman kontak akan muncul di sini.</p></div>{% endfor %}
+</section>
+{% endblock %}

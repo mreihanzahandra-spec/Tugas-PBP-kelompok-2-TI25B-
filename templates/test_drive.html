@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Test drive{% endblock %}
+{% block content %}
+<section class="blok sempit"><h1 class="judul">Jadwalkan test drive</h1>
+<p class="muted">Isi formulir berikut. Konsultan kami akan menghubungi Anda untuk konfirmasi jadwal.</p>
+<form method="post" class="form kartu-form">
+  <label>Nama lengkap<input name="nama" required autocomplete="name"></label>
+  <label>Nomor telepon<input name="telepon" type="tel" required minlength="8" autocomplete="tel"></label>
+  <label>Mobil<select name="mobil_id" required>{% for m in mobil %}<option value="{{ m.id }}" {{ 'selected' if pilih == m.id }}>{{ m.merek }} {{ m.model }} ({{ m.tahun }})</option>{% endfor %}</select></label>
+  <div class="dua"><label>Tanggal<input name="tanggal" type="date" min="{{ hari_ini }}" required></label>
+  <label>Jam<select name="jam">{% for j in ['09:00','10:30','13:00','14:30','16:00'] %}<option>{{ j }}</option>{% endfor %}</select></label></div>
+  <label>Catatan (opsional)<textarea name="catatan" rows="3" placeholder="Misalnya: ingin mencoba rute tol"></textarea></label>
+  <button class="btn">Kirim permintaan</button>
+</form></section>
+{% endblock %}

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Aurum Motors{% endblock %} | Showroom Mobil Premium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="nav" id="nav">
+  <a class="logo" href="{{ url_for('index') }}">Aurum<span>Motors</span></a>
+  <button class="burger" id="burger" aria-label="Buka menu" aria-expanded="false">☰</button>
+  <nav id="menu">
+    <a href="{{ url_for('katalog') }}">Koleksi</a>
+    <a href="{{ url_for('kredit') }}">Simulasi kredit</a>
+    <a href="{{ url_for('test_drive') }}">Test drive</a>
+    <a href="{{ url_for('tentang') }}">Tentang kami</a>
+    <a href="{{ url_for('kontak') }}">Kontak</a>
+    <a class="pill" href="{{ url_for('favorit') }}">Favorit <b id="fav-n">{{ fav_ids|length }}</b></a>
+    <a class="pill" href="{{ url_for('bandingkan') }}">Bandingkan <b id="cmp-n">{{ cmp_ids|length }}</b></a>
+    {% if is_admin %}<a class="pill gold" href="{{ url_for('admin_dashboard') }}">Dasbor admin</a>
+    {% else %}<a href="{{ url_for('admin_login') }}" class="muted-link">Admin</a>{% endif %}
+  </nav>
+</header>
+
+{% with pesan = get_flashed_messages(with_categories=true) %}
+  {% if pesan %}<div class="toasts">{% for k, p in pesan %}<div class="toast {{ k }}" role="status">{{ p }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+<div class="toasts" id="toast-live"></div>
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer class="foot">
+  <div>
+    <a class="logo" href="{{ url_for('index') }}">Aurum<span>Motors</span></a>
+    <p class="muted">Jl. Jenderal Sudirman No. 88, Jakarta Selatan<br>Senin sampai Sabtu, 09.00 sampai 18.00</p>
+  </div>
+  <div>
+    <p>Jelajahi</p>
+    <a href="{{ url_for('katalog') }}">Koleksi mobil</a>
+    <a href="{{ url_for('test_drive') }}">Jadwalkan test drive</a>
+    <a href="{{ url_for('kredit') }}">Simulasi kredit</a>
+  </div>
+  <div>
+    <p>Hubungi kami</p>
+    <span>(021) 5551 2024</span>
+    <span>halo@aurummotors.id</span>
+  </div>
+  <small>© {{ tahun_ini }} Aurum Motors. Proyek {{ 'kelompok' }} showroom mobil.</small>
+</footer>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Ubah' if m else 'Tambah' }} mobil{% endblock %}
+{% block content %}
+<section class="blok sempit"><h1 class="judul">{{ 'Ubah data mobil' if m else 'Tambah mobil' }}</h1>
+<form method="post" class="form kartu-form">
+  <div class="dua"><label>Merek<input name="merek" required value="{{ m.merek if m }}"></label><label>Model<input name="model" required value="{{ m.model if m }}"></label></div>
+  <div class="dua"><label>Tahun<input name="tahun" type="number" min="1990" max="2100" required value="{{ m.tahun if m }}"></label><label>Harga (Rp)<input name="harga" type="number" min="0" required value="{{ m.harga if m }}"></label></div>
+  <div class="dua"><label>Nama warna<input name="warna_nama" value="{{ m.warna_nama if m }}"></label><label>Kode warna<input name="warna" type="color" value="{{ m.warna if m else '#2b2f36' }}"></label></div>
+  <div class="dua"><label>Transmisi<input name="transmisi" value="{{ m.transmisi if m }}"></label>
+    <label>Bahan bakar<select name="bahan_bakar">{% for x in ['Bensin','Hybrid','Diesel','Listrik'] %}<option {{ 'selected' if m and m.bahan_bakar == x }}>{{ x }}</option>{% endfor %}</select></label></div>
+  <div class="dua"><label>Kilometer<input name="kilometer" type="number" min="0" value="{{ m.kilometer if m else 0 }}"></label><label>Tenaga<input name="tenaga" value="{{ m.tenaga if m }}"></label></div>
+  <label>Mesin<input name="mesin" value="{{ m.mesin if m }}"></label>
+  <label>Deskripsi<textarea name="deskripsi" rows="4">{{ m.deskripsi if m }}</textarea></label>
+  <div class="dua"><label>Status<select name="status">{% for x in ['Tersedia','Booking','Terjual'] %}<option {{ 'selected' if m and m.status == x }}>{{ x }}</option>{% endfor %}</select></label>
+    <label class="cek"><input type="checkbox" name="unggulan" {{ 'checked' if m and m.unggulan }}> Tampilkan di beranda</label></div>
+  <div class="baris-btn"><button class="btn">Simpan</button><a class="btn ghost" href="{{ url_for('admin_dashboard') }}">Batal</a></div>
+</form></section>
+{% endblock %}

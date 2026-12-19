@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Kelola test drive{% endblock %}
+{% block content %}
+<section class="blok"><div class="blok-kepala"><h1 class="judul">Permintaan test drive</h1>
+  <div class="baris-btn"><a class="btn ghost" href="{{ url_for('laporan_td') }}" target="_blank">Unduh PDF</a><a class="link" href="{{ url_for('admin_dashboard') }}">Kembali ke dasbor</a></div></div>
+{% if rows %}<div class="scroll-x"><table class="tabel">
+  <tr><th>Pelanggan</th><th>Telepon</th><th>Mobil</th><th>Jadwal</th><th>Status</th></tr>
+  {% for r in rows %}<tr><td>{{ r.nama }}{% if r.catatan %}<br><small class="muted">{{ r.catatan }}</small>{% endif %}</td><td>{{ r.telepon }}</td>
+    <td>{{ r.merek }} {{ r.model }}</td><td>{{ r.tanggal }}, {{ r.jam }}</td>
+    <td><form method="post" action="{{ url_for('admin_td_status', tid=r.id) }}" class="inline">
+      <select name="status" onchange="this.form.submit()" aria-label="Ubah status">{% for s in ['Menunggu','Dikonfirmasi','Selesai','Dibatalkan'] %}<option {{ 'selected' if r.status == s }}>{{ s }}</option>{% endfor %}</select></form></td></tr>{% endfor %}
+</table></div>{% else %}<div class="kosong"><h3>Belum ada permintaan</h3><p>Permintaan dari formulir test drive akan muncul di sini.</p></div>{% endif %}
+</section>
+{% endblock %}

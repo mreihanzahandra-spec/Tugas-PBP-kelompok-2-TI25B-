@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kartu %}
+{% block title %}Favorit{% endblock %}
+{% block content %}
+<section class="blok"><h1 class="judul">Mobil favorit Anda</h1>
+{% if mobil %}<div class="grid">{% for m in mobil %}{{ kartu(m) }}{% endfor %}</div>
+{% else %}<div class="kosong"><h3>Belum ada favorit</h3><p>Tekan ikon hati pada mobil yang Anda sukai untuk menyimpannya di sini.</p><a class="btn" href="{{ url_for('katalog') }}">Jelajahi koleksi</a></div>{% endif %}
+</section>
+{% endblock %}

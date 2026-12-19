@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Dasbor admin{% endblock %}
+{% block content %}
+<section class="blok">
+  <div class="blok-kepala"><h1 class="judul">Dasbor admin</h1>
+    <div class="baris-btn">
+      <a class="btn" href="{{ url_for('admin_tambah') }}">Tambah mobil</a>
+      <a class="btn ghost" href="{{ url_for('laporan_inventaris') }}" target="_blank">Laporan inventaris (PDF)</a>
+      <a class="btn ghost" href="{{ url_for('laporan_inventaris', status='Tersedia') }}" target="_blank">PDF unit tersedia</a>
+      <a class="btn ghost" href="{{ url_for('laporan_td') }}" target="_blank">Laporan test drive (PDF)</a>
+      <a class="btn ghost" href="{{ url_for('admin_logout') }}">Keluar</a>
+    </div>
+  </div>
+  <div class="stat-grid">
+    <div class="stat"><span>Total unit</span><b>{{ s.total }}</b></div>
+    <div class="stat"><span>Tersedia</span><b>{{ s.tersedia or 0 }}</b></div>
+    <div class="stat"><span>Booking</span><b>{{ s.booking or 0 }}</b></div>
+    <div class="stat"><span>Terjual</span><b>{{ s.terjual or 0 }}</b></div>
+    <div class="stat lebar"><span>Nilai stok aktif</span><b>{{ s.nilai|rupiah }}</b></div>
+  </div>
+  <div class="baris-btn">
+    <a class="link" href="{{ url_for('admin_td') }}">Test drive menunggu: {{ td }}</a>
+    <a class="link" href="{{ url_for('admin_pesan') }}">Pesan masuk: {{ psn }}</a>
+  </div>
+  <h2>Unit per merek</h2>
+  <div class="bar">{% for r in per_merek %}<div><span>{{ r.merek }}</span><i style="width: {{ (r.n / per_merek[0].n * 100)|round }}%"></i><b>{{ r.n }}</b></div>{% endfor %}</div>
+  <h2>Inventaris</h2>
+  <div class="scroll-x"><table class="tabel">
+    <tr><th>Kendaraan</th><th>Tahun</th><th>Harga</th><th>Status</th><th>Aksi</th></tr>
+    {% for m in mobil %}<tr>
+      <td>{{ m.merek }} {{ m.model }}</td><td>{{ m.tahun }}</td><td>{{ m.harga|rupiah }}</td>
+      <td><span class="badge s-{{ m.status|lower }}">{{ m.status }}</span></td>
+      <td class="aksi-sel"><a class="link" href="{{ url_for('admin_edit', mid=m.id) }}">Ubah</a>
+        <form method="post" action="{{ url_for('admin_hapus', mid=m.id) }}" onsubmit="return confirm('Hapus {{ m.model }} dari inventaris?')"><button class="link btn-teks">Hapus</button></form></td>
+    </tr>{% endfor %}
+  </table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Simulasi kredit{% endblock %}
+{% block content %}
+<section class="blok sempit"><h1 class="judul">Simulasi kredit</h1>
+<p class="muted">Perkiraan cicilan dengan bunga flat per tahun. Angka final mengikuti penawaran bank atau leasing.</p>
+<div class="kredit">
+  <div class="form">
+    <label>Pilih mobil
+      <select id="k-mobil"><option value="">Masukkan harga manual</option>
+        {% for m in mobil %}<option value="{{ m.harga }}" {{ 'selected' if m.harga == harga }}>{{ m.merek }} {{ m.model }}</option>{% endfor %}</select></label>
+    <label>Harga mobil (Rp)<input type="number" id="k-harga" value="{{ harga }}" min="0" step="1000000"></label>
+    <label>Uang muka: <b id="o-dp">30%</b><input type="range" id="k-dp" min="10" max="70" value="30"></label>
+    <label>Tenor: <b id="o-tenor">4 tahun</b><input type="range" id="k-tenor" min="1" max="7" value="4"></label>
+    <label>Bunga flat per tahun: <b id="o-bunga">4,5%</b><input type="range" id="k-bunga" min="1" max="12" step="0.5" value="4.5"></label>
+  </div>
+  <div class="hasil">
+    <p class="muted">Cicilan per bulan</p><p class="besar" id="r-cicilan">Rp 0</p>
+    <dl><dt>Uang muka</dt><dd id="r-dp">-</dd><dt>Pokok pinjaman</dt><dd id="r-pokok">-</dd><dt>Total bunga</dt><dd id="r-bunga">-</dd><dt>Total pembayaran</dt><dd id="r-total">-</dd></dl>
+  </div>
+</div></section>
+{% endblock %}

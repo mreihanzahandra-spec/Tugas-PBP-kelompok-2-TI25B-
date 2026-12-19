@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Tentang kami{% endblock %}
+{% block content %}
+<section class="blok sempit">
+  <h1 class="judul">Tentang kami</h1>
+  <p class="lead">Aurum Motors adalah aplikasi showroom mobil yang kami bangun sebagai proyek {{ k.mata_kuliah }} di {{ k.kampus }}. Tujuannya sederhana: membuat proses memilih, membandingkan, dan menjadwalkan test drive mobil terasa semewah mobilnya.</p>
+  <h2>{{ k.nama_kelompok }}</h2>
+  <div class="tim">
+    {% for a in k.anggota %}
+    <div class="anggota">
+      <div class="avatar" aria-hidden="true">{{ a.nama.split()|map('first')|join('')|upper|truncate(2, True, '') }}</div>
+      <div><h3>{{ a.nama }}</h3><p class="muted">NIM {{ a.nim }}</p><p>{{ a.peran }}</p></div>
+    </div>
+    {% endfor %}
+  </div>
+  <h2>Teknologi yang kami pakai</h2>
+  <p>Python dan Flask untuk server, SQLite untuk basis data, ReportLab untuk laporan PDF, serta HTML, CSS, dan JavaScript untuk antarmuka.</p>
+</section>
+{% endblock %}

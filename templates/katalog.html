@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kartu %}
+{% block title %}Koleksi{% endblock %}
+{% block content %}
+<section class="blok">
+  <h1 class="judul">Koleksi mobil</h1>
+  <form class="filter" method="get">
+    <input name="q" value="{{ f.get('q','') }}" placeholder="Cari merek atau model" aria-label="Cari">
+    <select name="merek" aria-label="Merek"><option value="">Semua merek</option>
+      {% for x in daftar_merek %}<option {{ 'selected' if f.get('merek') == x }}>{{ x }}</option>{% endfor %}</select>
+    <select name="bbm" aria-label="Bahan bakar"><option value="">Semua bahan bakar</option>
+      {% for x in ['Bensin','Hybrid','Diesel','Listrik'] %}<option {{ 'selected' if f.get('bbm') == x }}>{{ x }}</option>{% endfor %}</select>
+    <select name="maks" aria-label="Harga maksimal"><option value="">Semua harga</option>
+      {% for v, l in [(1000,'sampai Rp 1 M'),(1500,'sampai Rp 1,5 M'),(2000,'sampai Rp 2 M')] %}<option value="{{ v }}" {{ 'selected' if f.get('maks')|string == v|string }}>{{ l }}</option>{% endfor %}</select>
+    <select name="urut" aria-label="Urutkan">
+      {% for v, l in [('baru','Terbaru ditambahkan'),('murah','Harga terendah'),('mahal','Harga tertinggi'),('tahun','Tahun terbaru')] %}<option value="{{ v }}" {{ 'selected' if f.get('urut') == v }}>{{ l }}</option>{% endfor %}</select>
+    <button class="btn">Terapkan</button>
+  </form>
+  {% if mobil %}
+  <p class="muted">{{ mobil|length }} mobil ditemukan</p>
+  <div class="grid">{% for m in mobil %}{{ kartu(m) }}{% endfor %}</div>
+  {% else %}
+  <div class="kosong"><h3>Tidak ada mobil yang cocok</h3><p>Coba longgarkan filter harga atau hapus kata kunci pencarian.</p><a class="btn" href="{{ url_for('katalog') }}">Reset filter</a></div>
+  {% endif %}
+</section>
+{% endblock %}

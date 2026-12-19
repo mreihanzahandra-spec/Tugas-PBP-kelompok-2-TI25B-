@@ -55,11 +55,18 @@ SEED = [
 ]
 
 
+SEED_SALES = [
+    ("Dimas Pratama", "081200000001", 3),
+    ("Sinta Lestari", "081200000002", 3),
+    ("Rizky Maulana", "081200000003", 2),
+]
+
 # ---------------------------------------------------------------- database
 def get_db():
     if "db" not in g:
         g.db = sqlite3.connect(DB_PATH)
         g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
     return g.db
 
 
@@ -85,11 +92,43 @@ def init_db():
     CREATE TABLE IF NOT EXISTS pesan(
         id INTEGER PRIMARY KEY AUTOINCREMENT, nama TEXT, email TEXT, isi TEXT,
         dibuat TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS pelanggan(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nama TEXT NOT NULL,
+        telepon TEXT NOT NULL UNIQUE,
+        alamat TEXT,
+        dibuat TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS sales(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nama TEXT NOT NULL,
+        telepon TEXT,
+        target_unit INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS penjualan(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tanggal TEXT NOT NULL,
+        pelanggan_id INTEGER NOT NULL REFERENCES pelanggan(id),
+        mobil_id INTEGER NOT NULL UNIQUE REFERENCES mobil(id),
+        sales_id INTEGER REFERENCES sales(id),
+        metode TEXT NOT NULL CHECK(metode IN ('Tunai', 'Kredit')),
+        harga_jual INTEGER NOT NULL CHECK(harga_jual > 0),
+        dibuat TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS kredit(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        penjualan_id INTEGER NOT NULL UNIQUE REFERENCES penjualan(id) ON DELETE CASCADE,
+        dp_persen REAL NOT NULL,
+        uang_muka INTEGER NOT NULL,
+        tenor_tahun INTEGER NOT NULL,
+        bunga_persen REAL NOT NULL,
+        pokok INTEGER NOT NULL,
+        total_bunga INTEGER NOT NULL,
+        cicilan_bulanan INTEGER NOT NULL);
     """)
     if db.execute("SELECT COUNT(*) FROM mobil").fetchone()[0] == 0:
         db.executemany("""INSERT INTO mobil(merek,model,tahun,harga,warna,warna_nama,transmisi,
             bahan_bakar,kilometer,mesin,tenaga,deskripsi,status,unggulan)
             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", SEED)
+    if db.execute("SELECT COUNT(*) FROM sales").fetchone()[0] == 0:
+        db.executemany("INSERT INTO sales(nama, telepon, target_unit) VALUES(?,?,?)", SEED_SALES)
     db.commit()
     db.close()
 
@@ -336,6 +375,9 @@ def admin_edit(mid):
 @admin_required
 def admin_hapus(mid):
     db = get_db()
+    if db.execute("SELECT 1 FROM penjualan WHERE mobil_id=?", (mid,)).fetchone():
+        flash("Mobil yang sudah terjual tidak bisa dihapus karena tercatat di riwayat penjualan.", "error")
+        return redirect(url_for("admin_dashboard"))
     db.execute("DELETE FROM mobil WHERE id=?", (mid,))
     db.commit()
     flash("Mobil dihapus dari inventaris.", "ok")
@@ -365,6 +407,128 @@ def admin_td_status(tid):
 @admin_required
 def admin_pesan():
     return render_template("admin/pesan.html", rows=get_db().execute("SELECT * FROM pesan ORDER BY id DESC").fetchall())
+
+
+@app.route("/admin/penjualan")
+@admin_required
+def admin_penjualan():
+    rows = get_db().execute("""SELECT p.*, m.merek, m.model, m.tahun, pl.nama AS pelanggan, pl.telepon,
+            s.nama AS sales, k.tenor_tahun, k.cicilan_bulanan
+        FROM penjualan p
+        JOIN mobil m ON m.id = p.mobil_id
+        JOIN pelanggan pl ON pl.id = p.pelanggan_id
+        LEFT JOIN sales s ON s.id = p.sales_id
+        LEFT JOIN kredit k ON k.penjualan_id = p.id
+        ORDER BY p.tanggal DESC, p.id DESC""").fetchall()
+    return render_template("admin/penjualan.html", rows=rows, total=sum(r["harga_jual"] for r in rows))
+
+
+def hitung_kredit(harga, dp_persen, tenor_tahun, bunga_persen):
+    # Rumusnya harus sama dengan simulasi kredit di static/js/app.js supaya angka di halaman publik dan di transaksi cocok.
+    uang_muka = round(harga * dp_persen / 100)
+    pokok = harga - uang_muka
+    total_bunga = round(pokok * bunga_persen / 100 * tenor_tahun)
+    return {"dp_persen": dp_persen, "uang_muka": uang_muka, "tenor_tahun": tenor_tahun,
+            "bunga_persen": bunga_persen, "pokok": pokok, "total_bunga": total_bunga,
+            "cicilan_bulanan": round((pokok + total_bunga) / (tenor_tahun * 12))}
+
+
+def _baca_form_penjualan(f, db):
+    m = db.execute("SELECT * FROM mobil WHERE id=?", (f.get("mobil_id", type=int),)).fetchone()
+    if not m:
+        return None, "Pilih mobil yang dijual."
+    if m["status"] == "Terjual":
+        return None, f"{m['merek']} {m['model']} sudah terjual."
+    nama = f.get("nama", "").strip()
+    telepon = "".join(c for c in f.get("telepon", "") if c.isdigit())
+    if not nama or len(telepon) < 8:
+        return None, "Nama pelanggan dan nomor telepon (min. 8 digit) wajib diisi."
+    try:
+        tanggal = datetime.strptime(f.get("tanggal", ""), "%Y-%m-%d").date()
+    except ValueError:
+        return None, "Tanggal penjualan tidak valid."
+    if tanggal > date.today():
+        return None, "Tanggal penjualan tidak boleh setelah hari ini."
+    sales_id = f.get("sales_id", type=int)
+    if sales_id and not db.execute("SELECT 1 FROM sales WHERE id=?", (sales_id,)).fetchone():
+        return None, "Sales tidak ditemukan."
+    harga = f.get("harga_jual", type=int) or m["harga"]
+    if harga <= 0:
+        return None, "Harga jual harus lebih dari 0."
+    metode = f.get("metode")
+    if metode not in ("Tunai", "Kredit"):
+        return None, "Pilih metode pembayaran Tunai atau Kredit."
+    kredit = None
+    if metode == "Kredit":
+        dp = f.get("dp_persen", type=float)
+        tenor = f.get("tenor_tahun", type=int)
+        bunga = f.get("bunga_persen", type=float)
+        if dp is None or not 10 <= dp <= 70:
+            return None, "Uang muka kredit harus 10 sampai 70 persen."
+        if tenor is None or not 1 <= tenor <= 7:
+            return None, "Tenor kredit harus 1 sampai 7 tahun."
+        if bunga is None or not 1 <= bunga <= 12:
+            return None, "Bunga flat harus 1 sampai 12 persen per tahun."
+        kredit = hitung_kredit(harga, dp, tenor, bunga)
+    return {"mobil": m, "nama": nama, "telepon": telepon, "alamat": f.get("alamat", "").strip(),
+            "tanggal": tanggal.isoformat(), "sales_id": sales_id or None, "harga": harga,
+            "metode": metode, "kredit": kredit}, None
+
+
+def _id_pelanggan(db, nama, telepon, alamat):
+    # Nomor telepon jadi penanda pelanggan lama, jadi pembeli yang sama tidak tercatat dua kali.
+    row = db.execute("SELECT id FROM pelanggan WHERE telepon=?", (telepon,)).fetchone()
+    if row:
+        return row["id"]
+    return db.execute("INSERT INTO pelanggan(nama, telepon, alamat) VALUES(?,?,?)",
+                      (nama, telepon, alamat)).lastrowid
+
+
+@app.route("/admin/penjualan/tambah", methods=["GET", "POST"])
+@admin_required
+def admin_penjualan_tambah():
+    db = get_db()
+    if request.method == "POST":
+        d, err = _baca_form_penjualan(request.form, db)
+        if not err:
+            try:
+                # Semua perubahan di blok ini tersimpan bersama, atau dibatalkan semua kalau ada yang gagal.
+                with db:
+                    pid = _id_pelanggan(db, d["nama"], d["telepon"], d["alamat"])
+                    jual_id = db.execute("""INSERT INTO penjualan(tanggal, pelanggan_id, mobil_id, sales_id, metode, harga_jual)
+                        VALUES(?,?,?,?,?,?)""", (d["tanggal"], pid, d["mobil"]["id"], d["sales_id"], d["metode"], d["harga"])).lastrowid
+                    if d["kredit"]:
+                        k = d["kredit"]
+                        db.execute("""INSERT INTO kredit(penjualan_id, dp_persen, uang_muka, tenor_tahun, bunga_persen,
+                            pokok, total_bunga, cicilan_bulanan) VALUES(?,?,?,?,?,?,?,?)""",
+                                   (jual_id, k["dp_persen"], k["uang_muka"], k["tenor_tahun"], k["bunga_persen"],
+                                    k["pokok"], k["total_bunga"], k["cicilan_bulanan"]))
+                    db.execute("UPDATE mobil SET status='Terjual', unggulan=0 WHERE id=?", (d["mobil"]["id"],))
+                flash(f"Penjualan {d['mobil']['merek']} {d['mobil']['model']} tercatat. Status mobil sekarang Terjual.", "ok")
+                return redirect(url_for("admin_penjualan"))
+            except sqlite3.IntegrityError:
+                err = "Mobil ini sudah tercatat terjual."
+        flash(err, "error")
+    mobil = db.execute("SELECT id, merek, model, tahun, harga FROM mobil WHERE status!='Terjual' ORDER BY merek, model").fetchall()
+    sales = db.execute("SELECT id, nama FROM sales ORDER BY nama").fetchall()
+    return render_template("admin/penjualan_form.html", mobil=mobil, sales=sales, f=request.form,
+                           pilih=request.form.get("mobil_id", type=int) or request.args.get("mobil", type=int),
+                           hari_ini=date.today().isoformat())
+
+
+@app.route("/admin/penjualan/<int:jid>")
+@admin_required
+def admin_penjualan_detail(jid):
+    db = get_db()
+    p = db.execute("""SELECT p.*, m.merek, m.model, m.tahun, m.harga AS harga_katalog,
+            pl.nama AS pelanggan, pl.telepon, pl.alamat, s.nama AS sales, s.telepon AS telepon_sales
+        FROM penjualan p
+        JOIN mobil m ON m.id = p.mobil_id
+        JOIN pelanggan pl ON pl.id = p.pelanggan_id
+        LEFT JOIN sales s ON s.id = p.sales_id
+        WHERE p.id=?""", (jid,)).fetchone() or abort(404)
+    k = db.execute("SELECT * FROM kredit WHERE penjualan_id=?", (jid,)).fetchone()
+    return render_template("admin/penjualan_detail.html", p=p, k=k)
 
 
 # ------------------------------------------------------------- laporan PDF

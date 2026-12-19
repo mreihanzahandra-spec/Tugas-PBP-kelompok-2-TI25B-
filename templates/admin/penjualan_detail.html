@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Rincian penjualan{% endblock %}
+{% block content %}
+<section class="blok sempit"><div class="blok-kepala"><h1 class="judul">Rincian penjualan</h1>
+  <div class="baris-btn"><a class="link" href="{{ url_for('admin_penjualan') }}">Kembali ke riwayat</a></div></div>
+<div class="scroll-x"><table class="tabel">
+  <tr><th colspan="2">Transaksi</th></tr>
+  <tr><td>Tanggal</td><td>{{ p.tanggal }}</td></tr>
+  <tr><td>Mobil</td><td><a class="link" href="{{ url_for('detail', mid=p.mobil_id) }}">{{ p.merek }} {{ p.model }} ({{ p.tahun }})</a></td></tr>
+  <tr><td>Harga katalog</td><td>{{ p.harga_katalog|rupiah }}</td></tr>
+  <tr><td>Harga jual</td><td><b>{{ p.harga_jual|rupiah }}</b>{% if p.harga_jual != p.harga_katalog %} <small class="muted">(selisih {{ (p.harga_jual - p.harga_katalog)|rupiah }})</small>{% endif %}</td></tr>
+  <tr><td>Sales</td><td>{{ p.sales or '-' }}{% if p.telepon_sales %} <small class="muted">{{ p.telepon_sales }}</small>{% endif %}</td></tr>
+  <tr><td>Metode</td><td>{{ p.metode }}</td></tr>
+  <tr><th colspan="2">Pelanggan</th></tr>
+  <tr><td>Nama</td><td>{{ p.pelanggan }}</td></tr>
+  <tr><td>Telepon</td><td>{{ p.telepon }}</td></tr>
+  <tr><td>Alamat</td><td>{{ p.alamat or '-' }}</td></tr>
+  {% if k %}
+  <tr><th colspan="2">Kredit (bunga flat)</th></tr>
+  <tr><td>Uang muka</td><td>{{ k.uang_muka|rupiah }} ({{ k.dp_persen|round(1) }}%)</td></tr>
+  <tr><td>Pokok pinjaman</td><td>{{ k.pokok|rupiah }}</td></tr>
+  <tr><td>Bunga</td><td>{{ k.bunga_persen }}% per tahun, total {{ k.total_bunga|rupiah }}</td></tr>
+  <tr><td>Tenor</td><td>{{ k.tenor_tahun }} tahun ({{ k.tenor_tahun * 12 }} bulan)</td></tr>
+  <tr><td>Cicilan per bulan</td><td><b>{{ k.cicilan_bulanan|rupiah }}</b></td></tr>
+  <tr><td>Total pembayaran</td><td>{{ (k.uang_muka + k.pokok + k.total_bunga)|rupiah }}</td></tr>
+  {% endif %}
+</table></div>
+</section>
+{% endblock %}

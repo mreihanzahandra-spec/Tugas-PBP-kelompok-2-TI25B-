@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Catat penjualan{% endblock %}
+{% block content %}
+<section class="blok sempit"><h1 class="judul">Catat penjualan</h1>
+{% if mobil %}
+<form method="post" class="form kartu-form">
+  <label>Mobil<select name="mobil_id" required><option value="">Pilih mobil</option>
+    {% for m in mobil %}<option value="{{ m.id }}" {{ 'selected' if m.id == pilih }}>{{ m.merek }} {{ m.model }} ({{ m.tahun }}), {{ m.harga|rupiah }}</option>{% endfor %}</select></label>
+  <div class="dua"><label>Tanggal penjualan<input name="tanggal" type="date" required max="{{ hari_ini }}" value="{{ f.get('tanggal', hari_ini) }}"></label>
+    <label>Harga jual (Rp)<input name="harga_jual" type="number" min="1" value="{{ f.get('harga_jual', '') }}" placeholder="Kosongkan untuk harga katalog"></label></div>
+  <label>Sales<select name="sales_id"><option value="">Tanpa sales</option>
+    {% for s in sales %}<option value="{{ s.id }}" {{ 'selected' if f.get('sales_id')|string == s.id|string }}>{{ s.nama }}</option>{% endfor %}</select></label>
+  <h2>Pelanggan</h2>
+  <div class="dua"><label>Nama<input name="nama" required value="{{ f.get('nama', '') }}"></label>
+    <label>Telepon<input name="telepon" type="tel" required minlength="8" value="{{ f.get('telepon', '') }}"></label></div>
+  <label>Alamat<textarea name="alamat" rows="2">{{ f.get('alamat', '') }}</textarea></label>
+  <p class="muted">Kalau nomor telepon sudah pernah dipakai, penjualan ini masuk ke data pelanggan yang sama.</p>
+  <h2>Pembayaran</h2>
+  <label>Metode<select name="metode">{% for x in ['Tunai', 'Kredit'] %}<option {{ 'selected' if f.get('metode') == x }}>{{ x }}</option>{% endfor %}</select></label>
+  <div class="dua"><label>Uang muka (%)<input name="dp_persen" type="number" min="10" max="70" step="1" value="{{ f.get('dp_persen', 30) }}"></label>
+    <label>Tenor (tahun)<input name="tenor_tahun" type="number" min="1" max="7" value="{{ f.get('tenor_tahun', 4) }}"></label></div>
+  <label>Bunga flat per tahun (%)<input name="bunga_persen" type="number" min="1" max="12" step="0.5" value="{{ f.get('bunga_persen', 4.5) }}"></label>
+  <p class="muted">Uang muka, tenor, dan bunga hanya dipakai kalau metodenya Kredit.</p>
+  <div class="baris-btn"><button class="btn">Simpan penjualan</button><a class="btn ghost" href="{{ url_for('admin_penjualan') }}">Batal</a></div>
+</form>
+{% else %}<div class="kosong"><h3>Semua mobil sudah terjual</h3><p>Tambahkan mobil baru dulu sebelum mencatat penjualan.</p><a class="btn" href="{{ url_for('admin_tambah') }}">Tambah mobil</a></div>{% endif %}
+</section>
+{% endblock %}

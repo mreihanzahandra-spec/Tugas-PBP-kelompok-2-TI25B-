@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Riwayat penjualan{% endblock %}
+{% block content %}
+<section class="blok"><div class="blok-kepala"><h1 class="judul">Riwayat penjualan</h1>
+  <div class="baris-btn"><a class="btn" href="{{ url_for('admin_penjualan_tambah') }}">Catat penjualan</a><a class="link" href="{{ url_for('admin_dashboard') }}">Kembali ke dasbor</a></div></div>
+{% if rows %}<p class="muted">{{ rows|length }} unit terjual, total {{ total|rupiah }}</p>
+<div class="scroll-x"><table class="tabel">
+  <tr><th>Tanggal</th><th>Mobil</th><th>Pelanggan</th><th>Sales</th><th>Pembayaran</th><th>Harga jual</th><th></th></tr>
+  {% for r in rows %}<tr><td>{{ r.tanggal }}</td><td>{{ r.merek }} {{ r.model }} ({{ r.tahun }})</td>
+    <td>{{ r.pelanggan }}<br><small class="muted">{{ r.telepon }}</small></td><td>{{ r.sales or '-' }}</td>
+    <td>{{ r.metode }}{% if r.metode == 'Kredit' %}<br><small class="muted">{{ r.cicilan_bulanan|rupiah }} x {{ r.tenor_tahun * 12 }} bulan</small>{% endif %}</td>
+    <td>{{ r.harga_jual|rupiah }}</td><td><a class="link" href="{{ url_for('admin_penjualan_detail', jid=r.id) }}">Rincian</a></td></tr>{% endfor %}
+</table></div>{% else %}<div class="kosong"><h3>Belum ada penjualan</h3><p>Penjualan yang dicatat admin akan muncul di sini.</p><a class="btn" href="{{ url_for('admin_penjualan_tambah') }}">Catat penjualan</a></div>{% endif %}
+</section>
+{% endblock %}

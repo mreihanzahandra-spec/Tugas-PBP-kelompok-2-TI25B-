@@ -78,3 +78,28 @@ def test_mobil_terjual_tidak_bisa_dihapus(admin, db):
 def test_mobil_belum_terjual_tetap_bisa_dihapus(admin, db):
     admin.post("/admin/mobil/3/hapus")
     assert db.execute("SELECT COUNT(*) FROM mobil WHERE id=3").fetchone()[0] == 0
+
+
+def test_rincian_penjualan_kredit_menampilkan_cicilan(admin, db):
+    jual(admin, mobil_id="1", metode="Kredit", harga_jual="1200000000")
+    jid = db.execute("SELECT id FROM penjualan").fetchone()["id"]
+    teks = admin.get(f"/admin/penjualan/{jid}").get_data(as_text=True)
+    assert "Rp 20.650.000" in teks
+    assert "Rp 360.000.000" in teks
+    assert "Budi" in teks
+
+
+def test_rincian_penjualan_tunai_tanpa_bagian_kredit(admin, db):
+    jual(admin)
+    jid = db.execute("SELECT id FROM penjualan").fetchone()["id"]
+    teks = admin.get(f"/admin/penjualan/{jid}").get_data(as_text=True)
+    assert "Tunai" in teks
+    assert "Cicilan per bulan" not in teks
+
+
+def test_rincian_penjualan_yang_tidak_ada_menampilkan_404(admin):
+    assert admin.get("/admin/penjualan/999").status_code == 404
+
+
+def test_rincian_penjualan_wajib_login(client):
+    assert client.get("/admin/penjualan/1").status_code == 302

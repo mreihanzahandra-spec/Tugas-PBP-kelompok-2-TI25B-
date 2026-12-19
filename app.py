@@ -516,6 +516,21 @@ def admin_penjualan_tambah():
                            hari_ini=date.today().isoformat())
 
 
+@app.route("/admin/penjualan/<int:jid>")
+@admin_required
+def admin_penjualan_detail(jid):
+    db = get_db()
+    p = db.execute("""SELECT p.*, m.merek, m.model, m.tahun, m.harga AS harga_katalog,
+            pl.nama AS pelanggan, pl.telepon, pl.alamat, s.nama AS sales, s.telepon AS telepon_sales
+        FROM penjualan p
+        JOIN mobil m ON m.id = p.mobil_id
+        JOIN pelanggan pl ON pl.id = p.pelanggan_id
+        LEFT JOIN sales s ON s.id = p.sales_id
+        WHERE p.id=?""", (jid,)).fetchone() or abort(404)
+    k = db.execute("SELECT * FROM kredit WHERE penjualan_id=?", (jid,)).fetchone()
+    return render_template("admin/penjualan_detail.html", p=p, k=k)
+
+
 # ------------------------------------------------------------- laporan PDF
 GOLD, INK = colors.HexColor("#b08d4a"), colors.HexColor("#0f1d19")
 

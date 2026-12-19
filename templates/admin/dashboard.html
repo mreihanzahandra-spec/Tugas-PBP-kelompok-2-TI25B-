@@ -5,6 +5,7 @@
   <div class="blok-kepala"><h1 class="judul">Dasbor admin</h1>
     <div class="baris-btn">
       <a class="btn" href="{{ url_for('admin_tambah') }}">Tambah mobil</a>
+      <a class="btn" href="{{ url_for('admin_penjualan_tambah') }}">Catat penjualan</a>
       <a class="btn ghost" href="{{ url_for('laporan_inventaris') }}" target="_blank">Laporan inventaris (PDF)</a>
       <a class="btn ghost" href="{{ url_for('laporan_inventaris', status='Tersedia') }}" target="_blank">PDF unit tersedia</a>
       <a class="btn ghost" href="{{ url_for('laporan_td') }}" target="_blank">Laporan test drive (PDF)</a>
@@ -21,6 +22,7 @@
   <div class="baris-btn">
     <a class="link" href="{{ url_for('admin_td') }}">Test drive menunggu: {{ td }}</a>
     <a class="link" href="{{ url_for('admin_pesan') }}">Pesan masuk: {{ psn }}</a>
+    <a class="link" href="{{ url_for('admin_penjualan') }}">Riwayat penjualan</a>
   </div>
   <h2>Unit per merek</h2>
   <div class="bar">{% for r in per_merek %}<div><span>{{ r.merek }}</span><i style="width: {{ (r.n / per_merek[0].n * 100)|round }}%"></i><b>{{ r.n }}</b></div>{% endfor %}</div>
@@ -31,6 +33,7 @@
       <td>{{ m.merek }} {{ m.model }}</td><td>{{ m.tahun }}</td><td>{{ m.harga|rupiah }}</td>
       <td><span class="badge s-{{ m.status|lower }}">{{ m.status }}</span></td>
       <td class="aksi-sel"><a class="link" href="{{ url_for('admin_edit', mid=m.id) }}">Ubah</a>
+        {% if m.status != 'Terjual' %}<a class="link" href="{{ url_for('admin_penjualan_tambah', mobil=m.id) }}">Jual</a>{% endif %}
         <form method="post" action="{{ url_for('admin_hapus', mid=m.id) }}" onsubmit="return confirm('Hapus {{ m.model }} dari inventaris?')"><button class="link btn-teks">Hapus</button></form></td>
     </tr>{% endfor %}
   </table></div>

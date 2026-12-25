@@ -39,3 +39,17 @@ def test_init_db_tidak_mengisi_ulang_anggota(client, db):
     import app as aplikasi
     aplikasi.init_db()
     assert db.execute("SELECT COUNT(*) FROM anggota_kelompok").fetchone()[0] == 5
+
+
+def test_ejaan_lama_di_database_dibetulkan_saat_init_db(client, db):
+    import app as aplikasi
+    db.execute("UPDATE anggota_kelompok SET nama='Azka Parhan Mujahid' WHERE nim='20250040160'")
+    db.commit()
+    aplikasi.init_db()
+    assert db.execute("SELECT nama FROM anggota_kelompok WHERE nim='20250040160'").fetchone()[0] == "Azka Parhan Muzahid"
+
+
+def test_data_kelompok_memakai_nama_mata_kuliah_dan_kampus_yang_benar(client):
+    k = client.get("/api/anggota").get_json()["kelompok"]
+    assert k == {"nama_kelompok": "Kelompok 2", "mata_kuliah": "Pemrograman Berbasis Platform",
+                 "kampus": "Universitas Nusa Putra"}

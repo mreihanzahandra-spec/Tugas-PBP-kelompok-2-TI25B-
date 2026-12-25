@@ -49,14 +49,14 @@ ADMIN_HASH = generate_password_hash(rahasia("ADMIN_PASS", "admin123"))
 
 KELOMPOK = {
     "nama_kelompok": "Kelompok 2",
-    "mata_kuliah": "Pemrograman Web / Proyek Akhir",
-    "kampus": "Universitas Nusaputra",
+    "mata_kuliah": "Pemrograman Berbasis Platform",
+    "kampus": "Universitas Nusa Putra",
 }
 
 SEED_ANGGOTA = [
     ("M Reihan Zahandra", "20260040026", "Ketua & Frontend Developer", 1),
     ("Muhammad Zaidan Ichsan", "20250040199", "UI/UX Designer", 2),
-    ("Azka Parhan Mujahid", "20250040160", "Backend Developer", 3),
+    ("Azka Parhan Muzahid", "20250040160", "Backend Developer", 3),
     ("Putri Nurulia Azzahra", "20250040126", "Database & Laporan PDF", 4),
     ("Novia Oktaviani", "20250040025", "Quality Assurance & Dokumentasi", 5),
 ]
@@ -155,6 +155,8 @@ def init_db():
     """)
     if db.execute("SELECT COUNT(*) FROM anggota_kelompok").fetchone()[0] == 0:
         db.executemany("INSERT INTO anggota_kelompok(nama, nim, peran, urutan) VALUES(?,?,?,?)", SEED_ANGGOTA)
+    # showroom.db yang sudah terisi sebelum ejaan nama ini dibetulkan ikut diperbaiki.
+    db.execute("UPDATE anggota_kelompok SET nama='Azka Parhan Muzahid' WHERE nim='20250040160' AND nama='Azka Parhan Mujahid'")
     _sinkron_admin(db)
     if db.execute("SELECT COUNT(*) FROM mobil").fetchone()[0] == 0:
         db.executemany("""INSERT INTO mobil(merek,model,tahun,harga,warna,warna_nama,transmisi,

@@ -2,7 +2,7 @@
 {% block title %}Kontak{% endblock %}
 {% block content %}
 <section class="blok sempit"><h1 class="judul">Hubungi kami</h1>
-<form method="post" class="form kartu-form">
+<form method="post" class="form kartu-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Nama<input name="nama" required></label>
   <label>Email<input name="email" type="email"></label>
   <label>Pesan<textarea name="isi" rows="5" required></textarea></label>

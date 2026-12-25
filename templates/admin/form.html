@@ -2,7 +2,7 @@
 {% block title %}{{ 'Ubah' if m else 'Tambah' }} mobil{% endblock %}
 {% block content %}
 <section class="blok sempit"><h1 class="judul">{{ 'Ubah data mobil' if m else 'Tambah mobil' }}</h1>
-<form method="post" class="form kartu-form">
+<form method="post" class="form kartu-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="dua"><label>Merek<input name="merek" required value="{{ m.merek if m }}"></label><label>Model<input name="model" required value="{{ m.model if m }}"></label></div>
   <div class="dua"><label>Tahun<input name="tahun" type="number" min="1990" max="2100" required value="{{ m.tahun if m }}"></label><label>Harga (Rp)<input name="harga" type="number" min="0" required value="{{ m.harga if m }}"></label></div>
   <div class="dua"><label>Nama warna<input name="warna_nama" value="{{ m.warna_nama if m }}"></label><label>Kode warna<input name="warna" type="color" value="{{ m.warna if m else '#2b2f36' }}"></label></div>

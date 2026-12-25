@@ -34,7 +34,7 @@
       <td><span class="badge s-{{ m.status|lower }}">{{ m.status }}</span></td>
       <td class="aksi-sel"><a class="link" href="{{ url_for('admin_edit', mid=m.id) }}">Ubah</a>
         {% if m.status != 'Terjual' %}<a class="link" href="{{ url_for('admin_penjualan_tambah', mobil=m.id) }}">Jual</a>{% endif %}
-        <form method="post" action="{{ url_for('admin_hapus', mid=m.id) }}" onsubmit="return confirm('Hapus {{ m.model }} dari inventaris?')"><button class="link btn-teks">Hapus</button></form></td>
+        <form method="post" action="{{ url_for('admin_hapus', mid=m.id) }}" onsubmit="return confirm('Hapus {{ m.model }} dari inventaris?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link btn-teks">Hapus</button></form></td>
     </tr>{% endfor %}
   </table></div>
 </section>

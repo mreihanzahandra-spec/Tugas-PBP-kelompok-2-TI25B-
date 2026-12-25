@@ -3,7 +3,7 @@
 {% block content %}
 <section class="blok sempit"><h1 class="judul">Catat penjualan</h1>
 {% if mobil %}
-<form method="post" class="form kartu-form">
+<form method="post" class="form kartu-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Mobil<select name="mobil_id" required><option value="">Pilih mobil</option>
     {% for m in mobil %}<option value="{{ m.id }}" {{ 'selected' if m.id == pilih }}>{{ m.merek }} {{ m.model }} ({{ m.tahun }}), {{ m.harga|rupiah }}</option>{% endfor %}</select></label>
   <div class="dua"><label>Tanggal penjualan<input name="tanggal" type="date" required max="{{ hari_ini }}" value="{{ f.get('tanggal', hari_ini) }}"></label>

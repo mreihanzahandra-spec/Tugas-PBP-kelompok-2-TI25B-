@@ -1,11 +1,13 @@
 """
 AURUM MOTORS - Aplikasi Showroom Mobil Mewah
 Stack : Python (Flask) + SQLite + ReportLab (PDF) + HTML/CSS/JavaScript
-Jalankan : python app.py   ->  http://127.0.0.1:5000
-Admin    : /admin/login  (default: admin / admin123, ubah lewat env ADMIN_USER / ADMIN_PASS)
+Jalankan : python app.py   ->  http://127.0.0.1:8080
+Admin    : /admin/login  (admin / admin123 hanya saat python app.py di laptop; di server wajib isi .env)
 """
 import io
 import os
+import re
+import secrets
 import sqlite3
 from datetime import date, datetime
 from functools import wraps
@@ -23,25 +25,41 @@ from reportlab.platypus import (Paragraph, SimpleDocTemplate, Spacer, Table,
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "showroom.db")
 
+MODE_LOKAL = __name__ == "__main__"
+NILAI_LEMAH = {"admin123", "ganti-kunci-rahasia-ini"}
+
+
+def rahasia(nama, bawaan_lokal):
+    nilai = os.environ.get(nama, "")
+    if MODE_LOKAL:
+        return nilai or bawaan_lokal
+    # Repo ini publik, jadi nilai bawaan yang tertulis di sini tidak boleh dipakai di server.
+    if len(nilai) < 12 or nilai in NILAI_LEMAH:
+        raise RuntimeError(f"{nama} belum diisi atau terlalu lemah. Isi di file .env (contoh: .env.contoh), minimal 12 karakter.")
+    return nilai
+
+
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "ganti-kunci-rahasia-ini")
+app.secret_key = rahasia("SECRET_KEY", "kunci-lokal-laptop")
+# Cookie sesi tidak ikut terkirim dari situs lain saat mengirim formulir, dan tidak bisa dibaca JavaScript.
+app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
 
 ADMIN_USER = os.environ.get("ADMIN_USER", "admin")
-ADMIN_HASH = generate_password_hash(os.environ.get("ADMIN_PASS", "admin123"))
+ADMIN_HASH = generate_password_hash(rahasia("ADMIN_PASS", "admin123"))
 
-# ====== EDIT DI SINI: data kelompok untuk halaman "Tentang Kami" ======
 KELOMPOK = {
     "nama_kelompok": "Kelompok 2",
-    "mata_kuliah": "Pemrograman Web / Proyek Akhir",
-    "kampus": "Universitas Nusaputra",
-    "anggota": [
-        {"nama": "M Reihan Zahandra", "nim": "20260040026", "peran": "Ketua & Frontend Developer"},
-        {"nama": "Muhammad Zaidan Ichsan", "nim": "20250040199", "peran": "UI/UX Designer"},
-        {"nama": "Azka Parhan Mujahid", "nim": "20250040160", "peran": "Backend Developer"},
-        {"nama": "Putri Nurulia Azzahra", "nim": "20250040126", "peran": "Database & Laporan PDF"},
-        {"nama": "Novia Oktaviani", "nim": "20250040025", "peran": "Quality Assurance & Dokumentasi"},
-    ],
+    "mata_kuliah": "Pemrograman Berbasis Platform",
+    "kampus": "Universitas Nusa Putra",
 }
+
+SEED_ANGGOTA = [
+    ("M Reihan Zahandra", "20260040026", "Ketua & Frontend Developer", 1),
+    ("Muhammad Zaidan Ichsan", "20250040199", "UI/UX Designer", 2),
+    ("Azka Parhan Muzahid", "20250040160", "Backend Developer", 3),
+    ("Putri Nurulia Azzahra", "20250040126", "Database & Laporan PDF", 4),
+    ("Novia Oktaviani", "20250040025", "Quality Assurance & Dokumentasi", 5),
+]
 
 SEED = [
     ("Mercedes-Benz", "C 300 AMG Line", 2023, 1250000000, "#2b2f36", "Obsidian Black", "Otomatis 9G-Tronic", "Bensin", 8200, "2.0L Turbo 4 Silinder", "258 hp", "Sedan sport mewah dengan interior kulit Nappa, MBUX generasi terbaru, dan paket AMG Line yang agresif namun berkelas.", "Tersedia", 1),
@@ -122,7 +140,24 @@ def init_db():
         pokok INTEGER NOT NULL,
         total_bunga INTEGER NOT NULL,
         cicilan_bulanan INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS admin(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        peran TEXT NOT NULL DEFAULT 'Admin',
+        dibuat TEXT DEFAULT CURRENT_TIMESTAMP);
+    CREATE TABLE IF NOT EXISTS anggota_kelompok(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nama TEXT NOT NULL,
+        nim TEXT NOT NULL UNIQUE,
+        peran TEXT NOT NULL,
+        urutan INTEGER NOT NULL DEFAULT 0);
     """)
+    if db.execute("SELECT COUNT(*) FROM anggota_kelompok").fetchone()[0] == 0:
+        db.executemany("INSERT INTO anggota_kelompok(nama, nim, peran, urutan) VALUES(?,?,?,?)", SEED_ANGGOTA)
+    # showroom.db yang sudah terisi sebelum ejaan nama ini dibetulkan ikut diperbaiki.
+    db.execute("UPDATE anggota_kelompok SET nama='Azka Parhan Muzahid' WHERE nim='20250040160' AND nama='Azka Parhan Mujahid'")
+    _sinkron_admin(db)
     if db.execute("SELECT COUNT(*) FROM mobil").fetchone()[0] == 0:
         db.executemany("""INSERT INTO mobil(merek,model,tahun,harga,warna,warna_nama,transmisi,
             bahan_bakar,kilometer,mesin,tenaga,deskripsi,status,unggulan)
@@ -131,6 +166,18 @@ def init_db():
         db.executemany("INSERT INTO sales(nama, telepon, target_unit) VALUES(?,?,?)", SEED_SALES)
     db.commit()
     db.close()
+
+
+def _sinkron_admin(db):
+    # Kata sandi admin utama selalu diambil dari ADMIN_USER/ADMIN_PASS, jadi menggantinya cukup lewat .env lalu restart.
+    db.execute("""INSERT INTO admin(username, password_hash) VALUES(?, ?)
+        ON CONFLICT(username) DO UPDATE SET password_hash = excluded.password_hash""", (ADMIN_USER, ADMIN_HASH))
+    if MODE_LOKAL:
+        return
+    # showroom.db ikut di repo, jadi akun dari laptop yang masih memakai admin123 bisa terbawa ke server.
+    for row in db.execute("SELECT id, password_hash FROM admin").fetchall():
+        if any(check_password_hash(row[1], lemah) for lemah in NILAI_LEMAH):
+            db.execute("DELETE FROM admin WHERE id=?", (row[0],))
 
 
 @app.template_filter("rupiah")
@@ -147,15 +194,45 @@ def ringkas(n):
 @app.context_processor
 def inject_globals():
     return {"fav_ids": session.get("fav", []), "cmp_ids": session.get("cmp", []),
-            "is_admin": session.get("admin", False), "tahun_ini": date.today().year}
+            "is_admin": "admin_id" in session, "tahun_ini": date.today().year}
+
+
+def token_csrf():
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_hex(16)
+    return session["csrf"]
+
+
+app.jinja_env.globals["csrf_token"] = token_csrf
+
+
+@app.before_request
+def cek_csrf():
+    # Setiap POST harus membawa token dari halaman kita sendiri, supaya situs lain tidak bisa mengirim formulir atas nama admin.
+    if request.method != "POST":
+        return
+    kiriman = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token", "")
+    if not session.get("csrf") or not secrets.compare_digest(kiriman.encode(), session["csrf"].encode()):
+        abort(400)
+
+
+@app.after_request
+def header_keamanan(resp):
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return resp
 
 
 def admin_required(f):
     @wraps(f)
     def wrap(*a, **k):
-        if not session.get("admin"):
+        aid = session.get("admin_id")
+        # Dicek ke tabel admin, supaya akun yang sudah dihapus langsung kehilangan akses walau sesinya masih ada.
+        if not aid or not get_db().execute("SELECT 1 FROM admin WHERE id=?", (aid,)).fetchone():
+            session.pop("admin_id", None)
             flash("Silakan masuk sebagai admin terlebih dahulu.", "error")
-            return redirect(url_for("admin_login"))
+            return redirect(url_for("admin_login", next=request.path))
         return f(*a, **k)
     return wrap
 
@@ -260,21 +337,12 @@ def test_drive():
     db = get_db()
     tersedia = db.execute("SELECT id,merek,model,tahun FROM mobil WHERE status='Tersedia'").fetchall()
     if request.method == "POST":
-        f = request.form
-        err = None
-        try:
-            tgl = datetime.strptime(f.get("tanggal", ""), "%Y-%m-%d").date()
-            if tgl < date.today():
-                err = "Tanggal test drive tidak boleh sebelum hari ini."
-        except ValueError:
-            err = "Tanggal tidak valid."
-        if not f.get("nama", "").strip() or len(f.get("telepon", "")) < 8:
-            err = "Nama dan nomor telepon (min. 8 digit) wajib diisi."
+        d, err = _baca_form_test_drive(request.form, db)
         if err:
             flash(err, "error")
         else:
             db.execute("INSERT INTO test_drive(nama,telepon,mobil_id,tanggal,jam,catatan) VALUES(?,?,?,?,?,?)",
-                       (f["nama"].strip(), f["telepon"].strip(), f.get("mobil_id"), f["tanggal"], f.get("jam"), f.get("catatan", "")))
+                       (d["nama"], d["telepon"], d["mobil_id"], d["tanggal"], d["jam"], d["catatan"]))
             db.commit()
             flash("Jadwal test drive diterima. Tim kami akan menghubungi Anda untuk konfirmasi.", "ok")
             return redirect(url_for("test_drive"))
@@ -282,39 +350,95 @@ def test_drive():
                            hari_ini=date.today().isoformat())
 
 
+JAM_TEST_DRIVE = ("09:00", "10:30", "13:00", "14:30", "16:00")
+POLA_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _baca_form_test_drive(f, db):
+    nama = f.get("nama", "").strip()
+    telepon = "".join(c for c in f.get("telepon", "") if c.isdigit())
+    if not nama or len(telepon) < 8:
+        return None, "Nama dan nomor telepon (min. 8 digit) wajib diisi."
+    if len(nama) > 100 or len(f.get("catatan", "")) > 500:
+        return None, "Nama maksimal 100 karakter dan catatan maksimal 500 karakter."
+    mobil_id = f.get("mobil_id", type=int)
+    if not db.execute("SELECT 1 FROM mobil WHERE id=? AND status='Tersedia'", (mobil_id,)).fetchone():
+        return None, "Pilih mobil yang masih tersedia."
+    try:
+        tgl = datetime.strptime(f.get("tanggal", ""), "%Y-%m-%d").date()
+    except ValueError:
+        return None, "Tanggal tidak valid."
+    if tgl < date.today():
+        return None, "Tanggal test drive tidak boleh sebelum hari ini."
+    jam = f.get("jam")
+    if jam not in JAM_TEST_DRIVE:
+        return None, "Pilih jam test drive yang tersedia."
+    return {"nama": nama, "telepon": telepon, "mobil_id": mobil_id, "tanggal": tgl.isoformat(),
+            "jam": jam, "catatan": f.get("catatan", "").strip()}, None
+
+
 @app.route("/kontak", methods=["GET", "POST"])
 def kontak():
     if request.method == "POST":
         f = request.form
-        if f.get("nama", "").strip() and f.get("isi", "").strip():
+        nama, email, isi = f.get("nama", "").strip(), f.get("email", "").strip(), f.get("isi", "").strip()
+        if not nama or not isi:
+            flash("Nama dan pesan wajib diisi.", "error")
+        elif email and not POLA_EMAIL.match(email):
+            flash("Format email tidak valid.", "error")
+        elif len(nama) > 100 or len(isi) > 2000:
+            flash("Nama maksimal 100 karakter dan pesan maksimal 2000 karakter.", "error")
+        else:
             db = get_db()
-            db.execute("INSERT INTO pesan(nama,email,isi) VALUES(?,?,?)", (f["nama"], f.get("email", ""), f["isi"]))
+            db.execute("INSERT INTO pesan(nama,email,isi) VALUES(?,?,?)", (nama, email, isi))
             db.commit()
             flash("Pesan terkirim. Terima kasih telah menghubungi kami.", "ok")
             return redirect(url_for("kontak"))
-        flash("Nama dan pesan wajib diisi.", "error")
     return render_template("kontak.html")
+
+
+def _daftar_anggota():
+    return get_db().execute("SELECT id, nama, nim, peran FROM anggota_kelompok ORDER BY urutan, id").fetchall()
 
 
 @app.route("/tentang")
 def tentang():
-    return render_template("tentang.html", k=KELOMPOK)
+    return render_template("tentang.html", k=dict(KELOMPOK, anggota=_daftar_anggota()))
+
+
+@app.get("/api/anggota")
+def api_anggota():
+    return jsonify(kelompok=KELOMPOK, anggota=[dict(r) for r in _daftar_anggota()])
+
+
+@app.get("/api/anggota/<int:aid>")
+def api_anggota_detail(aid):
+    r = get_db().execute("SELECT id, nama, nim, peran FROM anggota_kelompok WHERE id=?", (aid,)).fetchone()
+    if not r:
+        return jsonify(error="Anggota tidak ditemukan."), 404
+    return jsonify(dict(r))
 
 
 # ----------------------------------------------------------------- admin
 @app.route("/admin/login", methods=["GET", "POST"])
 def admin_login():
     if request.method == "POST":
-        if request.form.get("user") == ADMIN_USER and check_password_hash(ADMIN_HASH, request.form.get("pass", "")):
-            session["admin"] = True
-            return redirect(url_for("admin_dashboard"))
+        row = get_db().execute("SELECT id, password_hash FROM admin WHERE username=?",
+                               (request.form.get("user", ""),)).fetchone()
+        if row and check_password_hash(row["password_hash"], request.form.get("pass", "")):
+            session["admin_id"] = row["id"]
+            tujuan = request.args.get("next", "")
+            # Hanya boleh kembali ke halaman admin kita sendiri, bukan ke alamat situs lain.
+            if not tujuan.startswith("/admin") or tujuan.startswith("//"):
+                tujuan = url_for("admin_dashboard")
+            return redirect(tujuan)
         flash("Username atau kata sandi salah.", "error")
     return render_template("admin/login.html")
 
 
 @app.route("/admin/logout")
 def admin_logout():
-    session.pop("admin", None)
+    session.pop("admin_id", None)
     return redirect(url_for("index"))
 
 
@@ -332,8 +456,27 @@ def admin_dashboard():
 
 
 def _form_mobil(f):
-    return (f["merek"], f["model"], int(f["tahun"]), int(f["harga"]), f.get("warna", "#222222"), f.get("warna_nama", ""),
-            f.get("transmisi", ""), f.get("bahan_bakar", "Bensin"), int(f.get("kilometer") or 0), f.get("mesin", ""),
+    # ValueError di sini ditangkap route dan pesannya ditampilkan ke admin.
+    merek, model = f.get("merek", "").strip(), f.get("model", "").strip()
+    if not merek or not model:
+        raise ValueError("Merek dan model wajib diisi.")
+    try:
+        tahun, harga, km = int(f.get("tahun", "")), int(f.get("harga", "")), int(f.get("kilometer") or 0)
+    except ValueError:
+        raise ValueError("Tahun, harga, dan kilometer harus berupa angka.") from None
+    if not 1990 <= tahun <= date.today().year + 1:
+        raise ValueError(f"Tahun harus antara 1990 dan {date.today().year + 1}.")
+    if harga <= 0 or km < 0:
+        raise ValueError("Harga harus lebih dari 0 dan kilometer tidak boleh negatif.")
+    if f.get("bahan_bakar", "Bensin") not in ("Bensin", "Hybrid", "Diesel", "Listrik"):
+        raise ValueError("Bahan bakar tidak dikenal.")
+    if f.get("status", "Tersedia") not in ("Tersedia", "Booking", "Terjual"):
+        raise ValueError("Status mobil tidak dikenal.")
+    warna = f.get("warna", "")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", warna):
+        warna = "#222222"
+    return (merek, model, tahun, harga, warna, f.get("warna_nama", ""),
+            f.get("transmisi", ""), f.get("bahan_bakar", "Bensin"), km, f.get("mesin", ""),
             f.get("tenaga", ""), f.get("deskripsi", ""), f.get("status", "Tersedia"), 1 if f.get("unggulan") else 0)
 
 
@@ -348,8 +491,8 @@ def admin_tambah():
             db.commit()
             flash("Mobil berhasil ditambahkan.", "ok")
             return redirect(url_for("admin_dashboard"))
-        except (ValueError, KeyError):
-            flash("Periksa kembali isian: tahun, harga, dan kilometer harus berupa angka.", "error")
+        except ValueError as e:
+            flash(str(e), "error")
     return render_template("admin/form.html", m=None)
 
 
@@ -366,8 +509,8 @@ def admin_edit(mid):
             db.commit()
             flash("Perubahan disimpan.", "ok")
             return redirect(url_for("admin_dashboard"))
-        except (ValueError, KeyError):
-            flash("Periksa kembali isian angka.", "error")
+        except ValueError as e:
+            flash(str(e), "error")
     return render_template("admin/form.html", m=m)
 
 
@@ -610,8 +753,26 @@ def laporan_td():
 
 @app.errorhandler(404)
 def nf(_):
+    if request.path.startswith("/api/"):
+        return jsonify(error="Alamat tidak ditemukan."), 404
     return render_template("404.html"), 404
 
+
+@app.errorhandler(400)
+def permintaan_salah(_):
+    pesan = "Formulir kedaluwarsa atau tidak valid. Muat ulang halaman lalu coba lagi."
+    if request.path.startswith("/api/") or request.headers.get("X-CSRF-Token") is not None:
+        return jsonify(error=pesan), 400
+    return render_template("galat.html", judul="Permintaan tidak valid", pesan=pesan), 400
+
+
+@app.errorhandler(500)
+def galat_server(_):
+    # Detail error hanya masuk log server, pengunjung cukup melihat pesan umum.
+    pesan = "Terjadi kesalahan di server. Silakan coba lagi beberapa saat lagi."
+    if request.path.startswith("/api/"):
+        return jsonify(error=pesan), 500
+    return render_template("galat.html", judul="Terjadi kesalahan", pesan=pesan), 500
 
 
 if __name__ == "__main__":

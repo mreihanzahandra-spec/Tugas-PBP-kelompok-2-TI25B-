@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}{{ judul }}{% endblock %}
+{% block content %}<section class="blok"><div class="kosong"><h3>{{ judul }}</h3><p>{{ pesan }}</p><a class="btn" href="{{ url_for('index') }}">Kembali ke beranda</a></div></section>{% endblock %}

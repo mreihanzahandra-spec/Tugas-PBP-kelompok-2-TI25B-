@@ -3,7 +3,7 @@
 {% block content %}
 <section class="blok sempit"><h1 class="judul">Jadwalkan test drive</h1>
 <p class="muted">Isi formulir berikut. Konsultan kami akan menghubungi Anda untuk konfirmasi jadwal.</p>
-<form method="post" class="form kartu-form">
+<form method="post" class="form kartu-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Nama lengkap<input name="nama" required autocomplete="name"></label>
   <label>Nomor telepon<input name="telepon" type="tel" required minlength="8" autocomplete="tel"></label>
   <label>Mobil<select name="mobil_id" required>{% for m in mobil %}<option value="{{ m.id }}" {{ 'selected' if pilih == m.id }}>{{ m.merek }} {{ m.model }} ({{ m.tahun }})</option>{% endfor %}</select></label>

@@ -7,7 +7,7 @@
   <tr><th>Pelanggan</th><th>Telepon</th><th>Mobil</th><th>Jadwal</th><th>Status</th></tr>
   {% for r in rows %}<tr><td>{{ r.nama }}{% if r.catatan %}<br><small class="muted">{{ r.catatan }}</small>{% endif %}</td><td>{{ r.telepon }}</td>
     <td>{{ r.merek }} {{ r.model }}</td><td>{{ r.tanggal }}, {{ r.jam }}</td>
-    <td><form method="post" action="{{ url_for('admin_td_status', tid=r.id) }}" class="inline">
+    <td><form method="post" action="{{ url_for('admin_td_status', tid=r.id) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <select name="status" onchange="this.form.submit()" aria-label="Ubah status">{% for s in ['Menunggu','Dikonfirmasi','Selesai','Dibatalkan'] %}<option {{ 'selected' if r.status == s }}>{{ s }}</option>{% endfor %}</select></form></td></tr>{% endfor %}
 </table></div>{% else %}<div class="kosong"><h3>Belum ada permintaan</h3><p>Permintaan dari formulir test drive akan muncul di sini.</p></div>{% endif %}
 </section>

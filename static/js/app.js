@@ -22,7 +22,7 @@
   // Favorit dan bandingkan
   async function kirim(url, tombol, penanda, hitung, pesanOn, pesanOff) {
     try {
-      const r = await fetch(url, { method: 'POST' });
+      const r = await fetch(url, { method: 'POST', headers: { 'X-CSRF-Token': $('meta[name="csrf-token"]').content } });
       const d = await r.json();
       if (!r.ok) return toast(d.error, 'error');
       $$(`[${penanda}="${tombol.getAttribute(penanda)}"]`).forEach(b => b.classList.toggle('on', d.aktif));
